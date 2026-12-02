@@ -1,4 +1,5 @@
 "use client";
+import { BusinessPhone } from "@/components/BusinessPhone";
 import catalogues from "@/lib/phoenix-v3/catalogues.json";
 type Catalogue = keyof typeof catalogues;
 import { useEffect, useState, type FormEvent } from "react";
@@ -230,6 +231,8 @@ export function EnquirySection({
             {locale === "de"
               ? "Teilen Sie uns die wichtigsten Projektdaten mit. Das sichere Formular übermittelt eine strukturierte Anfrage direkt an L4Gym."
               : "Share the essential project details. The secure form sends a structured enquiry directly to L4Gym."}
+            <br />
+            <strong>{locale === "de" ? "Telefon: " : "Phone: "}</strong><BusinessPhone />
           </p>
         </div>
         <div id="catalogue" className="button-row">
