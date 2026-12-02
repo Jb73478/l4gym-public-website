@@ -287,7 +287,7 @@ function PhoenixEnquiryForm({
       });
       if (!response.ok) throw new Error(`Submission failed: ${response.status}`);
       if (requestedCatalogue) {
-        setDownload("url" in requestedCatalogue
+        setDownload("url" in requestedCatalogue && typeof requestedCatalogue.url === "string"
           ? { href: requestedCatalogue.url, external: true }
           : { href: "/downloads/phoenix/" + requestedCatalogue.filename, external: false });
       }
