@@ -70,8 +70,20 @@ for (const { url, key, lang } of routes) {
 for (const field of ["source_page", "catalogue_interest", "privacy_consent", "bot-field"]) {
   if (!blueprint.includes('name="' + field + '"')) throw Error("Missing static Netlify field " + field);
 }
-for (const file of Object.values(JSON.parse(readFileSync("lib/phoenix-v3/catalogues.json", "utf8")))) {
+const catalogues = JSON.parse(readFileSync("lib/phoenix-v3/catalogues.json", "utf8"));
+const { filename: fullFilename, url: fullUrl } = catalogues.full;
+const fullPdf = new URL(fullUrl);
+if (fullPdf.origin !== "https://cdn.shopify.com" || !fullPdf.pathname.endsWith("/" + fullFilename)) {
+  throw Error("Full EU catalogue URL does not match the approved hosted PDF");
+}
+for (const [html, label] of [[english, "Full Phoenix catalogue 2027 (Europe)"], [german, "Vollständiger Phoenix Katalog 2027 (Europa)"]]) {
+  if (!html.includes(`value="${fullFilename}"`) || !html.includes(label)) {
+    throw Error("2027 full EU catalogue is missing from a localized request form");
+  }
+}
+for (const [key, { filename: file }] of Object.entries(catalogues)) {
+  if (key === "full") continue;
   const pdf = readFileSync("dist/client/downloads/phoenix/" + file);
   if (pdf.subarray(0, 5).toString() !== "%PDF-" || !pdf.subarray(-128).includes("%%EOF")) throw Error("Invalid PDF " + file);
 }
-console.log("All 34 V3 route mappings, canonical URLs, locale declarations, form fields and four EU PDFs passed.");
+console.log("All 34 V3 route mappings, canonical URLs, locale declarations, form fields, the hosted full EU catalogue, and three local specialist PDFs passed.");
