@@ -261,7 +261,7 @@ function PhoenixEnquiryForm({
   const de = locale === "de";
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [leadReference, setLeadReference] = useState("");
-  const [download, setDownload] = useState("");
+  const [download, setDownload] = useState<{ href: string; external: boolean } | null>(null);
   async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -269,14 +269,14 @@ function PhoenixEnquiryForm({
     const reference = `L4G-PHX-${Date.now().toString(36).toUpperCase()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const selection = data.get("catalogue_interest");
     const requestedCatalogue = data.get("request_type") === "catalogue_request"
-      && typeof selection === "string" && Object.values(catalogues).includes(selection)
-      ? selection : null;
+      && typeof selection === "string"
+      ? Object.values(catalogues).find(({ filename }) => filename === selection) : null;
     if (requestedCatalogue) {
-      data.set("subject", "Phoenix Strength catalogue request: " + requestedCatalogue);
+      data.set("subject", "Phoenix Strength catalogue request: " + requestedCatalogue.filename);
     }
     data.set("lead_reference", reference);
     data.set("source_page", window.location.pathname);
-    setDownload("");
+    setDownload(null);
     data.set("submitted_at", new Date().toISOString());
     setStatus("sending");
     try {
@@ -287,7 +287,9 @@ function PhoenixEnquiryForm({
       });
       if (!response.ok) throw new Error(`Submission failed: ${response.status}`);
       if (requestedCatalogue) {
-        setDownload("/downloads/phoenix/" + requestedCatalogue);
+        setDownload("url" in requestedCatalogue && typeof requestedCatalogue.url === "string"
+          ? { href: requestedCatalogue.url, external: true }
+          : { href: "/downloads/phoenix/" + requestedCatalogue.filename, external: false });
       }
       form.reset();
       onRequestChange(defaultRequestType);
@@ -339,8 +341,10 @@ function PhoenixEnquiryForm({
       </div>
       <div>
         <div hidden={request !== "catalogue_request"}><label>{de ? "Gewünschter EU-Katalog" : "EU catalogue"}
-          <select name="catalogue_interest" defaultValue={catalogues[catalogue]} disabled={request !== "catalogue_request"} required={request === "catalogue_request"}>{Object.entries(catalogues).map(([key, file]) =>
-            <option key={key} value={file}>{file.replace("Phoenix-", "").replace("-Catalogue-2026-EU.pdf", "").replaceAll("-", " ")}</option>)}</select>
+          <select name="catalogue_interest" defaultValue={catalogues[catalogue].filename} disabled={request !== "catalogue_request"} required={request === "catalogue_request"}>{Object.entries(catalogues).map(([key, { filename }]) =>
+            <option key={key} value={filename}>{key === "full"
+              ? (de ? "Vollständiger Phoenix Katalog 2027 (Europa)" : "Full Phoenix catalogue 2027 (Europe)")
+              : filename.replace("Phoenix-", "").replace("-Catalogue-2026-EU.pdf", "").replaceAll("-", " ")}</option>)}</select>
         </label></div>
         <label htmlFor="country">{de ? "Land" : "Country"}</label>
         <input id="country" name="country" required />
@@ -419,7 +423,11 @@ function PhoenixEnquiryForm({
             : "Your enquiry is submitted securely to L4Gym. No online payment is taken."}
         </p>
         <div className={`form-status ${status}`} role="status" aria-live="polite">{status==="success"&&(de?`Vielen Dank. Ihre Anfrage wurde erfolgreich gesendet. Referenz: ${leadReference}. L4Gym meldet sich direkt bei Ihnen.`:`Thank you. Your enquiry was sent successfully. Reference: ${leadReference}. L4Gym will contact you directly.`)}{status==="error"&&(de?"Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut oder schreiben Sie an jamie@l4gym.com.":"Your enquiry could not be sent. Please try again or email jamie@l4gym.com.")}</div>
-        {status === "success" && download && <a className="button primary" href={download} download>{de ? "PDF-Katalog herunterladen" : "Download PDF catalogue"}</a>}
+        {status === "success" && download && <a className="button primary" href={download.href}
+          download={!download.external} target={download.external ? "_blank" : undefined}
+          rel={download.external ? "noopener noreferrer" : undefined}>{download.external
+            ? (de ? "PDF-Katalog öffnen" : "Open PDF catalogue")
+            : (de ? "PDF-Katalog herunterladen" : "Download PDF catalogue")}</a>}
       </div>
     </form>
   );
